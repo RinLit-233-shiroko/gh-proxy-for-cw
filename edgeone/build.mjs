@@ -3,7 +3,8 @@
  *
  *   node build.mjs
  *
- * 输出 dist/ 目录（可直接上传）+ dist-upload.zip（网页端拖拽上传）
+ * 输出 dist/（可直接上传）+ dist-upload.zip（网页端拖拽上传）
+ * 同时生成 .edgeone/（Git 集成部署的 Build Output API 目录）
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -11,8 +12,12 @@ import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 
 const DIR = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.join(DIR, '..')
 const DIST = path.join(DIR, 'dist')
 const FN_DIR = path.join(DIST, 'edge-functions')
+const EDGEONE_DIR = path.join(ROOT, '.edgeone')
+const EDGEONE_ASSETS = path.join(EDGEONE_DIR, 'assets')
+const EDGEONE_FUNCTIONS = path.join(EDGEONE_DIR, 'edge-functions')
 
 const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8')
 const entryPath = path.join(DIR, 'edge-functions', '[[default]].js')
@@ -100,6 +105,25 @@ fs.writeFileSync(
   'utf8'
 )
 
+/* ---------- Git 部署产物：EdgeOne Build Output API ---------- */
+
+const projectMetaPath = path.join(EDGEONE_DIR, 'project.json')
+const projectMeta = fs.existsSync(projectMetaPath) ? fs.readFileSync(projectMetaPath) : null
+
+fs.rmSync(EDGEONE_DIR, { recursive: true, force: true })
+fs.mkdirSync(EDGEONE_ASSETS, { recursive: true })
+fs.mkdirSync(EDGEONE_FUNCTIONS, { recursive: true })
+if (projectMeta) fs.writeFileSync(projectMetaPath, projectMeta)
+
+fs.copyFileSync(path.join(DIST, 'index.html'), path.join(EDGEONE_ASSETS, 'index.html'))
+for (const ico of ['favicon.png', 'favicon-32.png']) {
+  const from = path.join(DIST, ico)
+  if (fs.existsSync(from)) fs.copyFileSync(from, path.join(EDGEONE_ASSETS, ico))
+}
+fs.cpSync(path.join(DIST, 'edge-functions'), EDGEONE_FUNCTIONS, { recursive: true })
+fs.copyFileSync(path.join(DIST, 'index.html'), path.join(EDGEONE_DIR, 'index.html'))
+fs.copyFileSync(path.join(DIST, 'edgeone.json'), path.join(EDGEONE_DIR, 'edgeone.json'))
+
 /* ---------- 打包 zip（网页端上传用） ---------- */
 
 const files = []
@@ -181,5 +205,7 @@ console.log(`✓ 已内联 index.html（${(html.length / 1024).toFixed(1)} KB）
 console.log(`✓ EdgeOne 运行时约束自检 ${checks.length} 项通过`)
 console.log(`✓ 产物  edgeone/dist/（${files.length} 个文件）`)
 console.log(`✓ 上传包 edgeone/dist-upload.zip`)
+console.log(`✓ Git 产物 .edgeone/（assets + edge-functions）`)
 console.log('')
-console.log('部署：把 dist-upload.zip 拖进 EdgeOne Makers 的 Upload directly')
+console.log('Git 部署：构建 npm run build:edgeone，输出目录 .edgeone')
+console.log('直接上传：把 dist-upload.zip 拖进 EdgeOne Makers 的 Upload directly')
