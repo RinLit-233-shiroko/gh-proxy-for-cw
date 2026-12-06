@@ -147,14 +147,13 @@ async function handle(req, config) {
   }
 
   // 首页与图标
-  if (pathname === '/' || pathname === '/index.html') {
-    return new Response(LANDING_HTML, {
-      status: 200,
-      headers: {
-        'content-type': 'text/html; charset=utf-8',
-        'cache-control': 'public, max-age=300',
-      },
-    })
+  if (pathname === '/') {
+    // Git 部署时源码保留占位符，首页由静态 index.html 提供。
+    if (LANDING_HTML === '__LANDING_HTML__') return redirect('/index.html', 302)
+    return landingResponse()
+  }
+  if (pathname === '/index.html') {
+    return landingResponse()
   }
   if (pathname === '/robots.txt') {
     return text('User-agent: *\nAllow: /\n', 200)
@@ -501,6 +500,16 @@ function text(body, status) {
     headers: {
       'content-type': 'text/plain; charset=utf-8',
       'access-control-allow-origin': '*',
+    },
+  })
+}
+
+function landingResponse() {
+  return new Response(LANDING_HTML, {
+    status: 200,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'public, max-age=300',
     },
   })
 }
