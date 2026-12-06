@@ -129,7 +129,7 @@ wrangler deploy
 7. 环境变量可留空；需要覆盖时填 `ALLOWED_REPOS=RinLit-233-shiroko/Class-Widgets-2`
 8. 点 **Deploy**
 
-构建命令会在仓库根目录额外生成 `edge-functions/`，供 EdgeOne 的函数构建器扫描：
+仓库根目录的 `edge-functions/` 是提交到 Git 的源码，EdgeOne 在构建前就能扫描到它：
 
 ```text
 edgeone/dist/
@@ -137,7 +137,7 @@ edgeone/dist/
 ├── edgeone.json
 └── ...
 
-edge-functions/          # 构建时生成，已 gitignore
+edge-functions/          # 仓库根目录源码，提交到 Git
 ├── index.js
 └── [[default]].js
 ```

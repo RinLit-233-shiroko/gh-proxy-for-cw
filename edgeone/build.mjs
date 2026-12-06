@@ -106,7 +106,7 @@ fs.writeFileSync(
 /* ---------- Git 部署产物：EdgeOne 从仓库根目录扫描 edge-functions ---------- */
 
 fs.rmSync(ROOT_FN_DIR, { recursive: true, force: true })
-fs.cpSync(path.join(DIST, 'edge-functions'), ROOT_FN_DIR, { recursive: true })
+fs.cpSync(path.join(DIR, 'edge-functions'), ROOT_FN_DIR, { recursive: true })
 
 /* ---------- 打包 zip（网页端上传用） ---------- */
 

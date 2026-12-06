@@ -10,7 +10,6 @@ esa/dist/
 edgeone/dist/
 edgeone/dist-upload.zip
 .edgeone/
-/edge-functions/
 
 # Cloudflare
 .wrangler/
