@@ -26,7 +26,7 @@ const esc = (t) => t
   .replace(/\r?\n/g, '\\n')
 
 // 幂等替换：匹配 "const LANDING_HTML = '...'" 整段
-const re = /const LANDING_HTML = '[\s\S]*?'\n/
+const re = /const LANDING_HTML = '[\s\S]*?'\r?\n/
 if (!re.test(src)) {
   console.error('✗ worker.js 里找不到 const LANDING_HTML = \'...\' 声明')
   process.exit(1)

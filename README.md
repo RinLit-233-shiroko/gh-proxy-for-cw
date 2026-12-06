@@ -3,9 +3,9 @@
 GitHub 文件加速器。三个平台各自独立，各有一个文件夹、一个构建脚本。
 
 ```
-https://<你的域名>/https://github.com/owner/repo/releases/download/v1.0/file.zip
-https://<你的域名>/https://github.com/owner/repo/archive/refs/heads/main.zip
-https://<你的域名>/https://raw.githubusercontent.com/owner/repo/main/file.txt
+https://download.rinlit.cn/https://github.com/RinLit-233-shiroko/Class-Widgets-2/releases/download/2.0.0.dev20261129/ClassWidgets-2-Windows.zip
+https://download.rinlit.cn/https://github.com/RinLit-233-shiroko/Class-Widgets-2/archive/refs/heads/main.zip
+https://download.rinlit.cn/https://raw.githubusercontent.com/RinLit-233-shiroko/Class-Widgets-2/main/README.md
 ```
 
 服务端内部跟随 GitHub 的签名跳转，浏览器只看最终字节。全程流式透传，大文件不占内存。
@@ -215,7 +215,7 @@ export default async function onRequest(context) {
 
 主要改动：拆成三个平台原生实现、HTML 错误提示页、前端重做（实时校验 / 深色模式）、
 修复 `content-encoding` 透传乱码、修复相对 `Location` 崩溃、重定向环保护、
-白名单限制、错误不回显堆栈。
+仓库级白名单、错误不回显堆栈。
 
 ## License
 

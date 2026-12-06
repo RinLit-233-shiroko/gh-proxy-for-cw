@@ -4,9 +4,9 @@ compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
 
 # 纯下载模式：只需一条路由
-# 访问形态：https://ghproxy.liyixin.vip/https://github.com/owner/repo/...
+# 访问形态：https://download.rinlit.cn/https://github.com/owner/repo/...
 routes = [
-  { pattern = "ghproxy.liyixin.vip/*", zone_name = "liyixin.vip" },
+  { pattern = "download.rinlit.cn/*", zone_name = "rinlit.cn" },
 ]
 
 [observability]

@@ -37,6 +37,10 @@ const CONFIG = {
   JSDELIVR: false,
   /** URL 长度上限（ESA 限制 4 KB，这里留一点余量） */
   MAX_URL_LENGTH: 4000,
+  /** 只放行这些仓库（owner/repo，大小写不敏感）。空数组 = 不限制。 */
+  ALLOWED_REPOS: [
+    'RinLit-233-shiroko/Class-Widgets-2',
+  ],
 }
 
 /* ============================== 常量 ============================== */
@@ -207,6 +211,7 @@ async function handle(req) {
 
   const targetUrl = safeUrl(target)
   if (!targetUrl) return text('400 Bad Request: 无法解析目标地址', 400)
+  if (!isRepoAllowed(targetUrl)) return notFound(explainRepoDenied(targetUrl))
 
   return proxy(req, targetUrl, 0)
 }
@@ -224,6 +229,7 @@ async function proxy(req, targetUrl, hops) {
     return text('508 Loop Detected: 跳转次数超出 ESA 子请求预算', 508)
   }
   if (!isAllowed(targetUrl)) return notFound('目标域名不在允许列表内')
+  if (!isRepoAllowed(targetUrl)) return notFound(explainRepoDenied(targetUrl))
 
   const method = req.method
   const hasBody = method !== 'GET' && method !== 'HEAD'
@@ -544,6 +550,45 @@ function safeUrl(str, base) {
 function isAllowed(u) {
   return u.protocol === 'https:' &&
     ALLOWED_HOSTS.indexOf(u.hostname.toLowerCase()) !== -1
+}
+
+/**
+ * 从路径里取 owner/repo；非仓库类地址返回 null。
+ * @param {URL} u
+ * @returns {string|null}
+ */
+function repoOf(u) {
+  const host = u.hostname.toLowerCase()
+  if (host !== 'github.com' && host !== 'raw.githubusercontent.com' && host !== 'codeload.github.com') {
+    return null
+  }
+  const parts = u.pathname.split('/').filter(Boolean)
+  if (parts.length < 2) return null
+  return (parts[0] + '/' + parts[1]).toLowerCase()
+}
+
+/**
+ * 仓库白名单校验。gist 没有 owner/repo 结构，白名单开启时一律拒绝。
+ * @param {URL} u
+ */
+function isRepoAllowed(u) {
+  const list = CONFIG.ALLOWED_REPOS
+  if (!list || list.length === 0) return true
+
+  const host = u.hostname.toLowerCase()
+  if (host === 'gist.github.com' || host === 'gist.githubusercontent.com') return false
+
+  const repo = repoOf(u)
+  if (!repo) return true
+  return list.some(r => r.toLowerCase() === repo)
+}
+
+/** @param {URL} u */
+function explainRepoDenied(u) {
+  const repo = repoOf(u)
+  return repo
+    ? '仓库 ' + repo + ' 不在白名单内。'
+    : '该地址不在白名单内。'
 }
 
 /** @param {string} raw */

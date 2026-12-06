@@ -24,6 +24,8 @@ const DEFAULTS = {
   RETRIES: '1',
   /** blob / raw 是否改走 jsDelivr */
   JSDELIVR: '0',
+  /** 只放行这些仓库（owner/repo，逗号分隔，大小写不敏感）。'*' = 不限制。 */
+  ALLOWED_REPOS: 'RinLit-233-shiroko/Class-Widgets-2',
 }
 
 /**
@@ -43,7 +45,20 @@ function readConfig(env) {
     MAX_HOPS: Math.max(0, parseInt(pick('MAX_HOPS'), 10) || 0),
     RETRIES: Math.max(0, parseInt(pick('RETRIES'), 10) || 0),
     JSDELIVR: pick('JSDELIVR') === '1',
+    ALLOWED_REPOS: parseRepos(pick('ALLOWED_REPOS')),
   }
+}
+
+/**
+ * 解析仓库白名单。'*' 或空值表示不限制。
+ * @param {string} raw
+ * @returns {string[]}
+ */
+function parseRepos(raw) {
+  return String(raw || '')
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(r => r.toLowerCase())
 }
 
 /* ============================== 常量表 ============================== */
@@ -177,6 +192,7 @@ async function handle(req, config) {
 
   const targetUrl = safeUrl(target)
   if (!targetUrl) return text('400 Bad Request: 无法解析目标地址', 400)
+  if (!isRepoAllowed(targetUrl, config)) return notFound(explainRepoDenied(targetUrl))
 
   return proxy(req, targetUrl, config, 0)
 }
@@ -193,6 +209,7 @@ async function handle(req, config) {
 async function proxy(req, targetUrl, config, hops) {
   if (hops > config.MAX_HOPS) return text('508 Loop Detected: 重定向次数过多', 508)
   if (!isAllowed(targetUrl)) return notFound('目标域名不在允许列表内')
+  if (!isRepoAllowed(targetUrl, config)) return notFound(explainRepoDenied(targetUrl))
 
   // 用普通对象构造请求头 —— EdgeOne 运行时要求
   const sendHeaders = buildRequestHeaders(req.headers, targetUrl.href, config)
@@ -524,6 +541,46 @@ function safeUrl(str, base) {
 function isAllowed(u) {
   return u.protocol === 'https:' &&
     ALLOWED_HOSTS.indexOf(u.hostname.toLowerCase()) !== -1
+}
+
+/**
+ * 从路径里取 owner/repo；非仓库类地址返回 null。
+ * @param {URL} u
+ * @returns {string|null}
+ */
+function repoOf(u) {
+  const host = u.hostname.toLowerCase()
+  if (host !== 'github.com' && host !== 'raw.githubusercontent.com' && host !== 'codeload.github.com') {
+    return null
+  }
+  const parts = u.pathname.split('/').filter(Boolean)
+  if (parts.length < 2) return null
+  return (parts[0] + '/' + parts[1]).toLowerCase()
+}
+
+/**
+ * 仓库白名单校验。gist 没有 owner/repo 结构，白名单开启时一律拒绝。
+ * @param {URL} u
+ * @param {ReturnType<typeof readConfig>} config
+ */
+function isRepoAllowed(u, config) {
+  const list = config.ALLOWED_REPOS
+  if (!list || list.length === 0 || (list.length === 1 && list[0] === '*')) return true
+
+  const host = u.hostname.toLowerCase()
+  if (host === 'gist.github.com' || host === 'gist.githubusercontent.com') return false
+
+  const repo = repoOf(u)
+  if (!repo) return true
+  return list.indexOf(repo) !== -1
+}
+
+/** @param {URL} u */
+function explainRepoDenied(u) {
+  const repo = repoOf(u)
+  return repo
+    ? '仓库 ' + repo + ' 不在白名单内。'
+    : '该地址不在白名单内。'
 }
 
 /** @param {string} raw */
