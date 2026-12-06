@@ -91,7 +91,7 @@ npm run build:edgeone    # 腾讯云 EdgeOne
 |---|---|---|
 | Cloudflare | `cloudflare/dist/worker.js` | `wrangler deploy` |
 | ESA | `esa/dist/worker.js` | 全文粘贴进控制台代码页签 |
-| EdgeOne（Git） | `.edgeone/` | 输出目录填 `.edgeone` |
+| EdgeOne（Git） | `edgeone/dist/` + 根目录 `edge-functions/` | 输出目录填 `edgeone/dist` |
 | EdgeOne（直接上传） | `edgeone/dist-upload.zip` | 拖进网页上传区 |
 
 ---
@@ -125,21 +125,24 @@ wrangler deploy
 3. 框架预设选 **Other**，根目录 `./`
 4. 构建命令 `npm run build:edgeone`
 5. 安装命令 `npm install`
-6. 输出目录填 **`.edgeone`**
+6. 输出目录填 **`edgeone/dist`**
 7. 环境变量可留空；需要覆盖时填 `ALLOWED_REPOS=RinLit-233-shiroko/Class-Widgets-2`
 8. 点 **Deploy**
 
-构建后 `.edgeone/` 应包含：
+构建命令会在仓库根目录额外生成 `edge-functions/`，供 EdgeOne 的函数构建器扫描：
 
 ```text
-.edgeone/
-├── assets/index.html
-└── edge-functions/
-    ├── index.js
-    └── [[default]].js
+edgeone/dist/
+├── index.html
+├── edgeone.json
+└── ...
+
+edge-functions/          # 构建时生成，已 gitignore
+├── index.js
+└── [[default]].js
 ```
 
-`robots.txt` 能返回 `User-agent: * Allow: /`，才说明 Edge Functions 已经进入部署产物。如果根页面正常但下载 404，通常是输出目录填成了 `dist` 或 `edgeone/dist`，函数目录没有一起部署。
+EdgeOne 的 Git 构建器只扫描仓库根目录的 `edge-functions/`，不会扫描 `edgeone/edge-functions`。`robots.txt` 能返回 `User-agent: * Allow: /`，才说明 Edge Functions 已经进入部署产物。
 
 **直接上传**
 
@@ -228,7 +231,7 @@ export default async function onRequest(context) {
 
 **首页 404** — `index.html` 被包在了一层目录里。检查 zip 解压后第一层是不是直接就是它。
 
-**下载链接 404** — 根页面正常但 `/robots.txt` 也是 EdgeOne 404，说明 `edge-functions` 没进部署产物。Git 部署时输出目录应为 `.edgeone`，不是 `dist` 或 `edgeone/dist`。
+**下载链接 404** — 根页面正常但 `/robots.txt` 也是 EdgeOne 404，说明 `edge-functions` 没进部署产物。Git 部署时构建命令必须生成仓库根目录的 `edge-functions/`，输出目录填 `edgeone/dist`。
 
 **大文件 504** — ESA 有 10 秒首字节等待限制，上游慢就会断。
 
